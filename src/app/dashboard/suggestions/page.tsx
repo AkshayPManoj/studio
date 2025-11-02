@@ -1,9 +1,49 @@
+'use client';
 import { OutfitGenerator } from "@/components/suggestions/outfit-generator";
 import { wardrobePlaceholders } from "@/lib/placeholder-images";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { History } from 'lucide-react';
+import { useAuth } from "@/contexts/auth-context";
+import { collection, query, onSnapshot } from "firebase/firestore";
+import { firestore } from "@/lib/firebase";
+import { useEffect, useState } from "react";
+import type { WardrobeItem } from "@/lib/types";
+
 
 export default function SuggestionsPage() {
+  const { user } = useAuth();
+  const [wardrobeItems, setWardrobeItems] = useState<WardrobeItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+
+    setLoading(true);
+    const q = query(collection(firestore, `users/${user.uid}/wardrobe`));
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const items: WardrobeItem[] = [];
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        items.push({
+            id: doc.id,
+            userProfileId: data.userProfileId,
+            imageUrl: data.imageUrl,
+            category: data.category,
+            brand: data.brand,
+            color: data.color,
+            imageHint: data.imageHint || 'User uploaded image',
+        });
+      });
+      setWardrobeItems(items);
+      setLoading(false);
+    }, (error) => {
+        console.error("Error fetching wardrobe items: ", error);
+        setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
+
   const pastSuggestions = [
     {
       id: 1,
@@ -29,7 +69,7 @@ export default function SuggestionsPage() {
                     Let our AI help you create the perfect outfit from your wardrobe.
                 </p>
             </div>
-            <OutfitGenerator wardrobeItems={wardrobePlaceholders} />
+            <OutfitGenerator wardrobeItems={wardrobeItems} isLoading={loading} />
         </div>
       </div>
       <div>

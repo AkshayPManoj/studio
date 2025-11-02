@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/contexts/auth-context';
+import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -35,10 +35,11 @@ const profileFormSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 export function ProfileForm() {
-  const { user } = useAuth();
+  const { user } = useUser();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
+  // TODO: Load from firestore
   const defaultValues: Partial<ProfileFormValues> = {
     name: user?.displayName || '',
     stylePreference: 'Casual chic, minimalist, comfortable',

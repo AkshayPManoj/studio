@@ -1,13 +1,13 @@
 'use client';
 
-import { useAuth } from '@/contexts/auth-context';
+import { useUser } from '@/firebase';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Shirt, Sparkles, User } from 'lucide-react';
 import Link from 'next/link';
 
 export default function DashboardPage() {
-  const { user } = useAuth();
+  const { user } = useUser();
 
   const getFirstName = () => {
     if (user?.displayName) {
@@ -37,9 +37,9 @@ export default function DashboardPage() {
             <Shirt className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">12 Items</div>
+            <div className="text-2xl font-bold">0 Items</div>
             <p className="text-xs text-muted-foreground">
-              +2 added this week
+              Your wardrobe is ready.
             </p>
              <Button size="sm" className="mt-4" asChild>
                 <Link href="/dashboard/wardrobe">View Wardrobe</Link>
@@ -52,9 +52,9 @@ export default function DashboardPage() {
             <Sparkles className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">5 New Outfits</div>
+            <div className="text-2xl font-bold">0 New Outfits</div>
             <p className="text-xs text-muted-foreground">
-              Based on your latest uploads
+              Add items to get suggestions
             </p>
              <Button size="sm" className="mt-4" asChild>
                 <Link href="/dashboard/suggestions">Get Suggestions</Link>
@@ -67,9 +67,9 @@ export default function DashboardPage() {
             <User className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">Style: Casual</div>
+            <div className="text-2xl font-bold">Style: Not Set</div>
             <p className="text-xs text-muted-foreground">
-              Your preferences are up to date
+              Update your style preferences
             </p>
             <Button size="sm" variant="outline" className="mt-4" asChild>
                 <Link href="/dashboard/profile">Edit Profile</Link>

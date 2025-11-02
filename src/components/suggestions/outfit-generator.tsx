@@ -12,6 +12,7 @@ import { generateOutfitSuggestions } from '@/ai/flows/generate-outfit-suggestion
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Sparkles } from 'lucide-react';
 import type { GenerateOutfitSuggestionsOutput } from '@/ai/flows/generate-outfit-suggestions';
+import { Skeleton } from '../ui/skeleton';
 
 async function urlToDataUri(url: string): Promise<string> {
     const response = await fetch(url);
@@ -28,7 +29,7 @@ async function urlToDataUri(url: string): Promise<string> {
 }
 
 
-export function OutfitGenerator({ wardrobeItems }: { wardrobeItems: WardrobeItem[] }) {
+export function OutfitGenerator({ wardrobeItems, isLoading }: { wardrobeItems: WardrobeItem[], isLoading: boolean }) {
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [stylePreferences, setStylePreferences] = useState('A casual and comfortable look for a weekend outing.');
   const [loading, setLoading] = useState(false);
@@ -90,33 +91,42 @@ export function OutfitGenerator({ wardrobeItems }: { wardrobeItems: WardrobeItem
             <h2 className="text-xl font-semibold font-headline">1. Select Items</h2>
             <p className="text-sm text-muted-foreground">Choose the items you want to build an outfit around.</p>
         </div>
-        <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {wardrobeItems.map(item => (
-            <Card
-                key={item.id}
-                className={`overflow-hidden group cursor-pointer transition-all ${selectedItems.has(item.id) ? 'ring-2 ring-primary' : ''}`}
-                onClick={() => handleToggleItem(item.id)}
-            >
-                <CardContent className="p-0 relative">
-                <Checkbox
-                    checked={selectedItems.has(item.id)}
-                    className="absolute top-2 right-2 z-10 bg-background"
-                    aria-label={`Select ${item.imageHint}`}
-                />
-                <div className="aspect-w-2 aspect-h-3">
-                    <Image
-                        src={item.imageUrl}
-                        alt={item.imageHint}
-                        width={400}
-                        height={600}
-                        data-ai-hint={item.imageHint}
-                        className="object-cover w-full h-full"
+        
+        {isLoading ? (
+             <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className="rounded-lg aspect-[2/3]" />
+                ))}
+            </div>
+        ) : (
+            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {wardrobeItems.map(item => (
+                <Card
+                    key={item.id}
+                    className={`overflow-hidden group cursor-pointer transition-all ${selectedItems.has(item.id) ? 'ring-2 ring-primary' : ''}`}
+                    onClick={() => handleToggleItem(item.id)}
+                >
+                    <CardContent className="p-0 relative">
+                    <Checkbox
+                        checked={selectedItems.has(item.id)}
+                        className="absolute top-2 right-2 z-10 bg-background"
+                        aria-label={`Select ${item.imageHint}`}
                     />
-                </div>
-                </CardContent>
-            </Card>
-            ))}
-        </div>
+                    <div className="aspect-w-2 aspect-h-3">
+                        <Image
+                            src={item.imageUrl}
+                            alt={item.imageHint}
+                            width={400}
+                            height={600}
+                            data-ai-hint={item.imageHint}
+                            className="object-cover w-full h-full"
+                        />
+                    </div>
+                    </CardContent>
+                </Card>
+                ))}
+            </div>
+        )}
 
         <div className="space-y-2">
             <h2 className="text-xl font-semibold font-headline">2. Describe Your Vibe</h2>
@@ -129,7 +139,7 @@ export function OutfitGenerator({ wardrobeItems }: { wardrobeItems: WardrobeItem
             />
         </div>
 
-        <Button onClick={handleGenerate} disabled={loading} size="lg">
+        <Button onClick={handleGenerate} disabled={loading || isLoading} size="lg">
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
             Generate Outfits
         </Button>

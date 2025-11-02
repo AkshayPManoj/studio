@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useAuth } from '@/contexts/auth-context';
+import { useUser } from '@/firebase';
 import { Loader2 } from 'lucide-react';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { UserNav } from '@/components/layout/user-nav';
@@ -13,20 +13,24 @@ import {
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/icons/logo';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, isUserLoading } = useUser();
+  const router = useRouter();
   
-  if (loading) {
+  React.useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  if (isUserLoading || !user) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
       </div>
     );
-  }
-
-  if (!user) {
-    return null; // The AuthProvider will handle the redirect
   }
   
   return (
