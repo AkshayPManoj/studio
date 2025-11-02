@@ -1,3 +1,44 @@
 {
-  "placeholderImages": []
+  "hero": {
+    "imageUrl": "https://picsum.photos/seed/sv-hero/1200/800",
+    "imageHint": "stylish woman posing"
+  },
+  "wardrobe": [
+    {
+      "id": "item-1",
+      "category": "Tops",
+      "imageUrl": "https://picsum.photos/seed/item1/400/600",
+      "imageHint": "white t-shirt"
+    },
+    {
+      "id": "item-2",
+      "category": "Bottoms",
+      "imageUrl": "https://picsum.photos/seed/item2/400/600",
+      "imageHint": "blue jeans"
+    },
+    {
+      "id": "item-3",
+      "category": "Dresses",
+      "imageUrl": "https://picsum.photos/seed/item3/400/600",
+      "imageHint": "black dress"
+    },
+    {
+      "id": "item-4",
+      "category": "Shoes",
+      "imageUrl": "https://picsum.photos/seed/item4/400/400",
+      "imageHint": "white sneakers"
+    },
+    {
+      "id": "item-5",
+      "category": "Accessories",
+      "imageUrl": "https://picsum.photos/seed/item5/400/400",
+      "imageHint": "leather handbag"
+    },
+    {
+      "id": "item-6",
+      "category": "Outerwear",
+      "imageUrl": "https://picsum.photos/seed/item6/400/600",
+      "imageHint": "denim jacket"
+    }
+  ]
 }
