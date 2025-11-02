@@ -1,0 +1,121 @@
+/**
+ * @fileoverview Firestore Security Rules for the StyleVault application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for all data. Each user
+ * has complete control over their profile, wardrobe items, and style feedback.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information.
+ * - /users/{userId}/wardrobe/{wardrobeItemId}: Stores individual wardrobe items.
+ * - /users/{userId}/feedback/{feedbackId}: Stores style feedback for each user.
+ *
+ * Key Security Decisions:
+ * - Users can only access their own data.
+ * - Listing other users' profiles is disallowed.
+ * - Data structure enforces path-based ownership, simplifying rules.
+ * - No public data access is permitted.
+ *
+ * Denormalization for Authorization:
+ * The `userProfileId` is present on both `WardrobeItem` and `StyleFeedback` entities,
+ * mirroring the `userId` from the path. This denormalization is crucial for
+ * efficient and secure data access.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to user profile documents. Only the authenticated user can read and write their own profile.
+     * @path /users/{userId}
+     * @allow (create, get, update, delete, list) if request.auth.uid == userId
+     * @deny (create, get, update, delete, list) if request.auth.uid != userId
+     * @principle Enforces document ownership for all operations on user profiles.
+     */
+    match /users/{userId} {
+      // Check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Check if the requesting user is the owner of the resource
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      // Check if the requesting user is the owner of the existing resource
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false; // Listing all users is not permitted
+
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Controls access to wardrobe items. Only the owner of the user profile can manage wardrobe items.
+     * @path /users/{userId}/wardrobe/{wardrobeItemId}
+     * @allow (create, get, update, delete, list) if request.auth.uid == userId
+     * @deny (create, get, update, delete, list) if request.auth.uid != userId
+     * @principle Enforces document ownership for all operations on wardrobe items.
+     */
+    match /users/{userId}/wardrobe/{wardrobeItemId} {
+      // Check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Check if the requesting user is the owner of the resource
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      // Check if the requesting user is the owner of the existing resource
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userProfileId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userProfileId == resource.data.userProfileId;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Controls access to style feedback. Only the owner of the user profile can manage style feedback.
+     * @path /users/{userId}/feedback/{feedbackId}
+     * @allow (create, get, update, delete, list) if request.auth.uid == userId
+     * @deny (create, get, update, delete, list) if request.auth.uid != userId
+     * @principle Enforces document ownership for all operations on style feedback.
+     */
+    match /users/{userId}/feedback/{feedbackId} {
+      // Check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Check if the requesting user is the owner of the resource
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      // Check if the requesting user is the owner of the existing resource
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) && request.resource.data.userProfileId == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.userProfileId == resource.data.userProfileId;
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
