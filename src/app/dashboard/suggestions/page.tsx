@@ -1,23 +1,29 @@
 'use client';
 import { OutfitGenerator } from "@/components/suggestions/outfit-generator";
-import { wardrobePlaceholders } from "@/lib/placeholder-images";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { History } from 'lucide-react';
+import { History, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useUser, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query, onSnapshot } from "firebase/firestore";
+import { collection, query, onSnapshot, orderBy } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import type { WardrobeItem } from "@/lib/types";
+import type { WardrobeItem, StyleFeedback } from "@/lib/types";
+import { formatDistanceToNow } from 'date-fns';
 
 
 export default function SuggestionsPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const [wardrobeItems, setWardrobeItems] = useState<WardrobeItem[]>([]);
+  const [feedbackHistory, setFeedbackHistory] = useState<StyleFeedback[]>([]);
   const [loading, setLoading] = useState(true);
 
   const wardrobeQuery = useMemoFirebase(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, `users/${user.uid}/wardrobe`));
+  }, [user, firestore]);
+
+  const feedbackQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, `users/${user.uid}/feedback`), orderBy('date', 'desc'));
   }, [user, firestore]);
 
 
@@ -28,7 +34,7 @@ export default function SuggestionsPage() {
     }
 
     setLoading(true);
-    const unsubscribe = onSnapshot(wardrobeQuery, (querySnapshot) => {
+    const unsubWardrobe = onSnapshot(wardrobeQuery, (querySnapshot) => {
       const items: WardrobeItem[] = [];
       querySnapshot.forEach((doc) => {
         const data = doc.data();
@@ -49,24 +55,30 @@ export default function SuggestionsPage() {
         console.error("Error fetching wardrobe items: ", error);
         setLoading(false);
     });
+    
+    const unsubFeedback = onSnapshot(feedbackQuery, (querySnapshot) => {
+      const history: StyleFeedback[] = [];
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        history.push({
+            id: doc.id,
+            userProfileId: data.userProfileId,
+            feedbackText: data.feedbackText,
+            rating: data.rating,
+            date: data.date?.toDate(),
+        });
+      });
+      setFeedbackHistory(history);
+    }, (error) => {
+        console.error("Error fetching feedback history: ", error);
+    });
 
-    return () => unsubscribe();
-  }, [wardrobeQuery]);
 
-  const pastSuggestions = [
-    {
-      id: 1,
-      date: 'Last Week',
-      items: [wardrobePlaceholders[0], wardrobePlaceholders[1]],
-      feedback: 'Loved it!',
-    },
-    {
-      id: 2,
-      date: 'Two Weeks Ago',
-      items: [wardrobePlaceholders[2], wardrobePlaceholders[4]],
-      feedback: 'Not my style.',
-    },
-  ];
+    return () => {
+        unsubWardrobe();
+        unsubFeedback();
+    }
+  }, [wardrobeQuery, feedbackQuery]);
 
   return (
     <div className="grid gap-8 lg:grid-cols-3">
@@ -91,15 +103,20 @@ export default function SuggestionsPage() {
                 <CardDescription>A log of your previous suggestions and ratings.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {pastSuggestions.map(suggestion => (
-                    <div key={suggestion.id} className="flex items-center justify-between p-2 rounded-lg bg-secondary/50">
-                        <div>
-                            <p className="text-sm font-medium">{suggestion.date}</p>
-                            <p className="text-xs text-muted-foreground">{suggestion.items.length} items used</p>
+                {feedbackHistory.length > 0 ? feedbackHistory.map(suggestion => (
+                    <div key={suggestion.id} className="flex items-start justify-between p-2 rounded-lg bg-secondary/50">
+                        <div className="flex-1">
+                            <p className="text-sm font-medium truncate">{suggestion.feedbackText}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {suggestion.date ? formatDistanceToNow(suggestion.date, { addSuffix: true }) : 'Just now'}
+                            </p>
                         </div>
-                        <p className="text-sm font-semibold">{suggestion.feedback}</p>
+                        {suggestion.rating === 5 && <ThumbsUp className="h-5 w-5 text-green-600 ml-2" />}
+                        {suggestion.rating === 1 && <ThumbsDown className="h-5 w-5 text-red-600 ml-2" />}
                     </div>
-                ))}
+                )) : (
+                    <p className="text-sm text-muted-foreground text-center py-4">No feedback yet.</p>
+                )}
             </CardContent>
         </Card>
       </div>

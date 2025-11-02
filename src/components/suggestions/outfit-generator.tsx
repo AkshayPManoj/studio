@@ -5,15 +5,17 @@ import { useState } from 'react';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '../ui/card';
 import Image from 'next/image';
 import { Checkbox } from '../ui/checkbox';
 import { generateOutfitSuggestions } from '@/ai/flows/generate-outfit-suggestions';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Sparkles, ExternalLink } from 'lucide-react';
+import { Loader2, Sparkles, ExternalLink, ThumbsUp, ThumbsDown } from 'lucide-react';
 import type { GenerateOutfitSuggestionsOutput } from '@/ai/flows/generate-outfit-suggestions';
 import { Skeleton } from '../ui/skeleton';
 import Link from 'next/link';
+import { useUser, useFirestore } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 async function urlToDataUri(url: string): Promise<string> {
     // This function can fail on cross-origin requests in the browser.
@@ -36,6 +38,91 @@ async function urlToDataUri(url: string): Promise<string> {
         console.warn('Error converting URL to data URI:', error);
         return url; // Fallback to URL
     }
+}
+
+function SuggestionFeedback({ suggestion }: { suggestion: GenerateOutfitSuggestionsOutput['outfitSuggestions'][0] }) {
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const [feedback, setFeedback] = useState('');
+  const [rating, setRating] = useState<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleFeedbackSubmit = async () => {
+    if (!rating) {
+      toast({
+        variant: 'destructive',
+        title: 'Rating required',
+        description: 'Please select thumbs up or down.',
+      });
+      return;
+    }
+    if (!user || !firestore) return;
+
+    setIsSubmitting(true);
+    try {
+      const feedbackCollectionRef = collection(firestore, `users/${user.uid}/feedback`);
+      await addDoc(feedbackCollectionRef, {
+        userProfileId: user.uid,
+        feedbackText: `${suggestion.title}: ${feedback}`,
+        rating: rating,
+        date: serverTimestamp(),
+      });
+      toast({
+        title: 'Feedback Submitted',
+        description: 'Thanks for helping us improve!',
+      });
+      setRating(null);
+      setFeedback('');
+    } catch (error) {
+      console.error('Error submitting feedback:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Submission Failed',
+        description: 'Could not save your feedback.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <CardFooter className="flex flex-col items-start gap-4 pt-4 border-t">
+        <div className="flex items-center gap-2">
+            <p className="text-sm font-medium">Rate this suggestion:</p>
+            <Button
+                variant={rating === 5 ? 'default' : 'outline'}
+                size="icon"
+                onClick={() => setRating(5)}
+                className="h-8 w-8"
+            >
+                <ThumbsUp className="h-4 w-4" />
+            </Button>
+            <Button
+                variant={rating === 1 ? 'destructive' : 'outline'}
+                size="icon"
+                onClick={() => setRating(1)}
+                className="h-8 w-8"
+            >
+                <ThumbsDown className="h-4 w-4" />
+            </Button>
+        </div>
+        <div className="w-full space-y-2">
+            <Label htmlFor={`feedback-${suggestion.title.replace(/\s/g, '')}`} className="text-sm font-medium">Any comments? (Optional)</Label>
+            <Textarea
+                id={`feedback-${suggestion.title.replace(/\s/g, '')}`}
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+                placeholder="e.g., 'Loved the shoes, but the shirt was not my style.'"
+                className="min-h-[60px]"
+            />
+        </div>
+        <Button onClick={handleFeedbackSubmit} disabled={isSubmitting || !rating}>
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Submit Feedback
+        </Button>
+    </CardFooter>
+  );
 }
 
 
@@ -188,6 +275,7 @@ export function OutfitGenerator({ wardrobeItems, isLoading }: { wardrobeItems: W
                     ))}
                   </ul>
                 </CardContent>
+                <SuggestionFeedback suggestion={suggestion} />
               </Card>
             ))}
           </div>

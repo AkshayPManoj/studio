@@ -16,3 +16,11 @@ export type UserProfile = {
   sizes?: string;
   contactInformation?: string;
 };
+
+export type StyleFeedback = {
+  id: string;
+  userProfileId: string;
+  feedbackText: string;
+  rating: number;
+  date: Date;
+};
