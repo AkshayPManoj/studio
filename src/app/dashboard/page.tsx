@@ -26,7 +26,7 @@ export default function DashboardPage() {
           Welcome back, {getFirstName()}!
         </h1>
         <p className="text-muted-foreground">
-          Here's a quick overview of your StyleVault.
+          Here's a quick overview of your Fashionate.
         </p>
       </div>
 

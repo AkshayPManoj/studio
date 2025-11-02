@@ -43,7 +43,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <SidebarTrigger className="md:hidden"/>
           <div className="flex items-center gap-2 md:hidden">
             <Logo className="h-6 w-6 text-primary" />
-            <span className="font-headline text-lg font-bold">StyleVault</span>
+            <span className="font-headline text-lg font-bold">Fashionate</span>
           </div>
           <div className="ml-auto">
             <UserNav />

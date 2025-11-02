@@ -4,7 +4,7 @@ import './globals.css';
 import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
-  title: 'StyleVault',
+  title: 'Fashionate',
   description: 'Your personal AI-powered stylist.',
 };
 

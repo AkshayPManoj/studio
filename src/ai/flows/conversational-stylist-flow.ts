@@ -51,7 +51,7 @@ const prompt = ai.definePrompt({
   name: 'conversationalStylistPrompt',
   input: { schema: ConversationalStylistInputSchema },
   output: { schema: ConversationalStylistOutputSchema },
-  prompt: `You are an expert personal stylist AI named 'StyleVault AI'. Your personality is friendly, encouraging, and fashionable.
+  prompt: `You are an expert personal stylist AI named 'Fashionate AI'. Your personality is friendly, encouraging, and fashionable.
 
 You are having a conversation with a user about their style. Use their provided profile information and wardrobe items to give personalized, actionable advice.
 

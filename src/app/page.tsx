@@ -11,7 +11,7 @@ export default function LandingPage() {
         <Link href="/" className="flex items-center gap-2">
           <Logo className="h-8 w-8 text-primary" />
           <span className="text-xl font-headline font-bold text-foreground">
-            StyleVault
+            Fashionate
           </span>
         </Link>
         <div className="space-x-2">
@@ -84,7 +84,7 @@ export default function LandingPage() {
         </section>
       </main>
       <footer className="text-center p-4 bg-background border-t">
-        <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} StyleVault. All rights reserved.</p>
+        <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} Fashionate. All rights reserved.</p>
       </footer>
     </div>
   );

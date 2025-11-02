@@ -10,7 +10,7 @@ export default function SignUpPage() {
             <Link href="/" className="flex items-center gap-2 justify-center">
               <Logo className="h-8 w-8 text-primary" />
               <span className="text-2xl font-headline font-bold text-foreground">
-                StyleVault
+                Fashionate
               </span>
             </Link>
           <h1 className="text-2xl font-semibold tracking-tight">
