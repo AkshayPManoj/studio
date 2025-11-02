@@ -5,27 +5,37 @@ import { useState } from 'react';
 import { Button } from '../ui/button';
 import { Textarea } from '../ui/textarea';
 import { Label } from '../ui/label';
-import { Card, CardContent } from '../ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import Image from 'next/image';
 import { Checkbox } from '../ui/checkbox';
 import { generateOutfitSuggestions } from '@/ai/flows/generate-outfit-suggestions';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, ExternalLink } from 'lucide-react';
 import type { GenerateOutfitSuggestionsOutput } from '@/ai/flows/generate-outfit-suggestions';
 import { Skeleton } from '../ui/skeleton';
+import Link from 'next/link';
 
 async function urlToDataUri(url: string): Promise<string> {
-    const response = await fetch(url);
-    if (!response.ok) {
-        throw new Error(`Failed to fetch image: ${response.statusText}`);
+    // This function can fail on cross-origin requests in the browser.
+    // A server-side proxy would be needed for a robust solution.
+    try {
+        const response = await fetch(url);
+        if (!response.ok) {
+            console.warn(`Failed to fetch image for data URI conversion: ${response.statusText}`);
+            // Return a placeholder or the original URL if fetching fails
+            return url;
+        }
+        const blob = await response.blob();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    } catch (error) {
+        console.warn('Error converting URL to data URI:', error);
+        return url; // Fallback to URL
     }
-    const blob = await response.blob();
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-    });
 }
 
 
@@ -63,12 +73,12 @@ export function OutfitGenerator({ wardrobeItems, isLoading }: { wardrobeItems: W
 
     try {
         const selectedItemObjects = wardrobeItems.filter(item => selectedItems.has(item.id));
-        const wardrobeItemDataUris = await Promise.all(
-            selectedItemObjects.map(item => urlToDataUri(item.imageUrl))
-        );
+        
+        // Pass Firebase Storage URLs directly to the flow
+        const wardrobeItemImageUrls = selectedItemObjects.map(item => item.imageUrl);
 
         const response = await generateOutfitSuggestions({
-            wardrobeItems: wardrobeItemDataUris,
+            wardrobeItems: wardrobeItemImageUrls,
             stylePreferences,
         });
         
@@ -152,27 +162,35 @@ export function OutfitGenerator({ wardrobeItems, isLoading }: { wardrobeItems: W
         )}
 
         {result && (
-            <Card className="animate-in fade-in-50">
-                <CardContent className="p-6 space-y-4">
-                    <div>
-                        <h2 className="text-xl font-semibold font-headline">Here are your suggestions!</h2>
-                        <p className="text-muted-foreground">{result.explanation}</p>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {result.outfitSuggestions.map((dataUri, index) => (
-                            <div key={index}>
-                                <Image
-                                    src={dataUri}
-                                    alt={`Outfit suggestion ${index + 1}`}
-                                    width={400}
-                                    height={600}
-                                    className="rounded-lg object-cover"
-                                />
-                            </div>
-                        ))}
-                    </div>
+          <div className="space-y-6">
+            <h2 className="text-2xl font-semibold font-headline">Here are your suggestions!</h2>
+            {result.outfitSuggestions.map((suggestion, index) => (
+              <Card key={index} className="animate-in fade-in-50">
+                <CardHeader>
+                  <CardTitle>{suggestion.title}</CardTitle>
+                  <CardDescription>{suggestion.description}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <h4 className="font-semibold">Outfit Items:</h4>
+                  <ul className="list-disc list-inside space-y-2">
+                    {suggestion.items.map((item, itemIndex) => (
+                      <li key={itemIndex}>
+                        {item.name} - <span className="text-muted-foreground">{item.description}</span>
+                        {item.partner && item.url && (
+                          <Button variant="link" asChild className="p-1 h-auto">
+                            <Link href={item.url} target="_blank" rel="noopener noreferrer">
+                              View on {item.partner}
+                              <ExternalLink className="ml-1 h-3 w-3" />
+                            </Link>
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </CardContent>
-            </Card>
+              </Card>
+            ))}
+          </div>
         )}
     </div>
   );
