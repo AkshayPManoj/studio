@@ -8,7 +8,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the UserProfile entity."
+          "description": "Unique identifier for the UserProfile entity, matching the Firebase Auth UID."
         },
         "email": {
           "type": "string",
@@ -17,15 +17,15 @@
         },
         "stylePreferences": {
           "type": "string",
-          "description": "User's style preferences (e.g., casual, formal, modern)."
+          "description": "A textual description of the user's style preferences (e.g., casual, formal, modern)."
         },
         "sizes": {
           "type": "string",
-          "description": "User's clothing sizes."
+          "description": "A string representation of the user's clothing sizes (e.g., 'Tops: M, Bottoms: 32')."
         },
-        "contactInformation": {
-          "type": "string",
-          "description": "User's contact information (e.g., phone number, address)."
+        "region": {
+            "type": "string",
+            "description": "The geographical region of the user, for future market segmentation and regional features."
         }
       },
       "required": [
@@ -45,11 +45,16 @@
         },
         "userProfileId": {
           "type": "string",
-          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N WardrobeItem)"
+          "description": "Foreign key linking to the UserProfile."
         },
         "imageUrl": {
           "type": "string",
           "description": "URL of the image stored in Firebase Cloud Storage.",
+          "format": "uri"
+        },
+        "arModelUrl": {
+          "type": "string",
+          "description": "URL to a 3D model file (e.g., .glb, .usdz) for AR virtual try-on features.",
           "format": "uri"
         },
         "category": {
@@ -58,7 +63,7 @@
         },
         "color": {
           "type": "string",
-          "description": "Color of the clothing item."
+          "description": "Dominant color of the clothing item."
         },
         "brand": {
           "type": "string",
@@ -73,16 +78,14 @@
         "id",
         "userProfileId",
         "imageUrl",
-        "category",
-        "color",
-        "pattern"
+        "category"
       ]
     },
     "StyleFeedback": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "StyleFeedback",
       "type": "object",
-      "description": "Represents style feedback provided to the user.",
+      "description": "Represents style feedback provided by the user on AI-generated suggestions.",
       "properties": {
         "id": {
           "type": "string",
@@ -90,19 +93,19 @@
         },
         "userProfileId": {
           "type": "string",
-          "description": "Reference to UserProfile. (Relationship: UserProfile 1:N StyleFeedback)"
+          "description": "Foreign key linking to the UserProfile."
         },
         "feedbackText": {
           "type": "string",
-          "description": "The feedback text provided."
+          "description": "The textual feedback or comment provided by the user."
         },
         "rating": {
           "type": "number",
-          "description": "Rating given to an outfit or suggestion."
+          "description": "Numerical rating given to an outfit or suggestion (e.g., 1 for dislike, 5 for like)."
         },
         "date": {
           "type": "string",
-          "description": "Date the feedback was provided.",
+          "description": "The timestamp when the feedback was provided.",
           "format": "date-time"
         }
       },
@@ -125,60 +128,27 @@
       {
         "path": "/users/{userId}",
         "definition": {
-          "entityName": "UserProfile",
-          "schema": {
-            "$ref": "#/backend/entities/UserProfile"
-          },
-          "description": "Stores user profile information. Uses path-based ownership; all data under /users/{userId} is owned by the user.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            }
-          ]
+          "schema": { "$ref": "#/entities/UserProfile" },
+          "description": "Stores public and private user profile information. The document ID must match the authenticated user's UID.",
+          "rules": "isOwner(userId)"
         }
       },
       {
         "path": "/users/{userId}/wardrobe/{wardrobeItemId}",
         "definition": {
-          "entityName": "WardrobeItem",
-          "schema": {
-            "$ref": "#/backend/entities/WardrobeItem"
-          },
-          "description": "Stores wardrobe items for each user. Uses path-based ownership: All data under /users/{userId}/wardrobe is owned by the user. ",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "wardrobeItemId",
-              "description": "The unique identifier for the wardrobe item."
-            }
-          ]
+          "schema": { "$ref": "#/entities/WardrobeItem" },
+          "description": "Stores wardrobe items for each user. Access is restricted to the owning user.",
+          "rules": "isOwner(userId)"
         }
       },
       {
         "path": "/users/{userId}/feedback/{feedbackId}",
         "definition": {
-          "entityName": "StyleFeedback",
-          "schema": {
-            "$ref": "#/backend/entities/StyleFeedback"
-          },
-          "description": "Stores style feedback for each user. Uses path-based ownership. All data under /users/{userId}/feedback is owned by the user.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user."
-            },
-            {
-              "name": "feedbackId",
-              "description": "The unique identifier for the style feedback item."
-            }
-          ]
+          "schema": { "$ref": "#/entities/StyleFeedback" },
+          "description": "Stores style feedback provided by the user for AI suggestions.",
+          "rules": "isOwner(userId)"
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to ensure secure and scalable data storage for the StyleVault application, focusing on user profiles and wardrobe items. It leverages path-based ownership for user data, enabling simple and robust security rules and supporting the required QAPs. This ensures clarity and maintainability across the application's lifecycle.\n\nAuthorization Independence is achieved via path-based ownership for UserProfiles and WardrobeItems (e.g., `/users/{userId}/wardrobe/{wardrobeItemId}`). Since the data is owned by the user (determined by the path), there is no need to read other documents to authorize access.\n\nQAPs are supported by:\n\n1.  Path-Based Ownership: Each user's data is stored under their unique `userId`, ensuring that `list` operations are always scoped to the authenticated user's data, thus avoiding the need for filtering.\n\n2.  Homogeneous Security Posture: All wardrobe items within a user's collection share the same security requirements, simplifying rules and enhancing security."
+    ]
   }
 }

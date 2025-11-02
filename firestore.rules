@@ -22,99 +22,89 @@
  * efficient and secure data access.
  */
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+
+    /**
+     * @description Checks if a user is authenticated.
+     * @returns {boolean} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user is the owner of the resource.
+     * @param {string} userId - The ID of the user to check against.
+     * @returns {boolean} True if the authenticated user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the user is the owner and the resource already exists.
+     * @param {string} userId - The ID of the user to check against.
+     * @returns {boolean} True if the user is the owner and the resource is not null.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    // --- Rules ---
 
     /**
      * @description Controls access to user profile documents. Only the authenticated user can read and write their own profile.
      * @path /users/{userId}
-     * @allow (create, get, update, delete, list) if request.auth.uid == userId
-     * @deny (create, get, update, delete, list) if request.auth.uid != userId
-     * @principle Enforces document ownership for all operations on user profiles.
      */
     match /users/{userId} {
-      // Check if the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
-
-      // Check if the requesting user is the owner of the resource
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-      // Check if the requesting user is the owner of the existing resource
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
       allow get: if isOwner(userId);
-      allow list: if false; // Listing all users is not permitted
+      allow list: if false; // Listing all users is not permitted.
 
+      // User can create their own profile, ensuring the ID matches their UID.
       allow create: if isOwner(userId) && request.resource.data.id == userId;
+
+      // User can update their own profile, but cannot change their ID.
       allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+
+      // User can delete their own profile.
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to wardrobe items. Only the owner of the user profile can manage wardrobe items.
+     * @description Controls access to wardrobe items. Only the owner can manage their wardrobe.
      * @path /users/{userId}/wardrobe/{wardrobeItemId}
-     * @allow (create, get, update, delete, list) if request.auth.uid == userId
-     * @deny (create, get, update, delete, list) if request.auth.uid != userId
-     * @principle Enforces document ownership for all operations on wardrobe items.
      */
     match /users/{userId}/wardrobe/{wardrobeItemId} {
-      // Check if the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
+      allow get, list: if isOwner(userId);
 
-      // Check if the requesting user is the owner of the resource
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-      // Check if the requesting user is the owner of the existing resource
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-
+      // User can create an item, ensuring it's linked to their own profile.
       allow create: if isOwner(userId) && request.resource.data.userProfileId == userId;
+
+      // User can update an item, but cannot change the owner.
       allow update: if isExistingOwner(userId) && request.resource.data.userProfileId == resource.data.userProfileId;
+
+      // User can delete their own item.
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to style feedback. Only the owner of the user profile can manage style feedback.
+     * @description Controls access to style feedback. Only the owner can manage their feedback.
      * @path /users/{userId}/feedback/{feedbackId}
-     * @allow (create, get, update, delete, list) if request.auth.uid == userId
-     * @deny (create, get, update, delete, list) if request.auth.uid != userId
-     * @principle Enforces document ownership for all operations on style feedback.
      */
     match /users/{userId}/feedback/{feedbackId} {
-      // Check if the user is signed in
-      function isSignedIn() {
-        return request.auth != null;
-      }
+      allow get, list: if isOwner(userId);
 
-      // Check if the requesting user is the owner of the resource
-      function isOwner(userId) {
-        return isSignedIn() && request.auth.uid == userId;
-      }
-
-      // Check if the requesting user is the owner of the existing resource
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
-
-      allow get: if isOwner(userId);
-      allow list: if isOwner(userId);
-
+      // User can create feedback, ensuring it's linked to their own profile.
       allow create: if isOwner(userId) && request.resource.data.userProfileId == userId;
+
+      // User can update feedback, but cannot change the owner.
       allow update: if isExistingOwner(userId) && request.resource.data.userProfileId == resource.data.userProfileId;
+
+      // User can delete their own feedback.
       allow delete: if isExistingOwner(userId);
     }
   }
