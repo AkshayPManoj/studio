@@ -6,4 +6,5 @@ export type WardrobeItem = {
   imageHint: string;
   brand?: string;
   color?: string;
+  pattern?: string;
 };

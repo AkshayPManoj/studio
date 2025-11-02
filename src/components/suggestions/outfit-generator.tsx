@@ -112,7 +112,7 @@ export function OutfitGenerator({ wardrobeItems, isLoading }: { wardrobeItems: W
                         className="absolute top-2 right-2 z-10 bg-background"
                         aria-label={`Select ${item.imageHint}`}
                     />
-                    <div className="aspect-w-2 aspect-h-3">
+                    <div className="aspect-[2/3]">
                         <Image
                             src={item.imageUrl}
                             alt={item.imageHint}

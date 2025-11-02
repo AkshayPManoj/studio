@@ -3,24 +3,32 @@ import { OutfitGenerator } from "@/components/suggestions/outfit-generator";
 import { wardrobePlaceholders } from "@/lib/placeholder-images";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { History } from 'lucide-react';
-import { useAuth } from "@/contexts/auth-context";
+import { useUser, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, query, onSnapshot } from "firebase/firestore";
-import { firestore } from "@/lib/firebase";
 import { useEffect, useState } from "react";
 import type { WardrobeItem } from "@/lib/types";
 
 
 export default function SuggestionsPage() {
-  const { user } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const [wardrobeItems, setWardrobeItems] = useState<WardrobeItem[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const wardrobeQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, `users/${user.uid}/wardrobe`));
+  }, [user, firestore]);
+
+
   useEffect(() => {
-    if (!user) return;
+    if (!wardrobeQuery) {
+        setLoading(!user);
+        return;
+    }
 
     setLoading(true);
-    const q = query(collection(firestore, `users/${user.uid}/wardrobe`));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const unsubscribe = onSnapshot(wardrobeQuery, (querySnapshot) => {
       const items: WardrobeItem[] = [];
       querySnapshot.forEach((doc) => {
         const data = doc.data();
@@ -31,6 +39,7 @@ export default function SuggestionsPage() {
             category: data.category,
             brand: data.brand,
             color: data.color,
+            pattern: data.pattern,
             imageHint: data.imageHint || 'User uploaded image',
         });
       });
@@ -42,7 +51,7 @@ export default function SuggestionsPage() {
     });
 
     return () => unsubscribe();
-  }, [user]);
+  }, [wardrobeQuery]);
 
   const pastSuggestions = [
     {

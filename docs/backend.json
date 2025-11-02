@@ -63,12 +63,19 @@
         "brand": {
           "type": "string",
           "description": "Brand of the clothing item."
+        },
+        "pattern": {
+          "type": "string",
+          "description": "Pattern of the clothing item (e.g., Solid, Striped, Plaid)."
         }
       },
       "required": [
         "id",
         "userProfileId",
-        "imageUrl"
+        "imageUrl",
+        "category",
+        "color",
+        "pattern"
       ]
     },
     "StyleFeedback": {
