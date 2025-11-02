@@ -84,7 +84,7 @@ export default function LandingPage() {
         </section>
       </main>
       <footer className="text-center p-4 bg-background border-t">
-        <p className="text-sm text-muted-foreground">Designed and developed by AKSHAY  P M</p>
+        <p className="text-sm text-muted-foreground">&copy; 2024 Fashionate. All rights reserved. | Designed and developed by AKSHAY P M</p>
       </footer>
     </div>
   );
