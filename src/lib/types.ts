@@ -8,3 +8,11 @@ export type WardrobeItem = {
   color?: string;
   pattern?: string;
 };
+
+export type UserProfile = {
+  id: string;
+  email: string;
+  stylePreferences?: string;
+  sizes?: string;
+  contactInformation?: string;
+};

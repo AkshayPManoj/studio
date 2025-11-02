@@ -8,3 +8,4 @@ config();
 
 import '@/ai/flows/generate-outfit-suggestions.ts';
 import '@/ai/flows/analyze-wardrobe-item-flow.ts';
+import '@/ai/flows/conversational-stylist-flow.ts';

@@ -8,7 +8,7 @@ import {
   SidebarMenuButton,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/icons/logo';
-import { LayoutGrid, Shirt, Sparkles, User as UserIcon } from 'lucide-react';
+import { LayoutGrid, Shirt, Sparkles, User as UserIcon, Bot } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -19,6 +19,7 @@ export function AppSidebar() {
     { href: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
     { href: '/dashboard/wardrobe', label: 'Wardrobe', icon: Shirt },
     { href: '/dashboard/suggestions', label: 'Suggestions', icon: Sparkles },
+    { href: '/dashboard/stylist', label: 'AI Stylist', icon: Bot },
     { href: '/dashboard/profile', label: 'Profile', icon: UserIcon },
   ];
 
